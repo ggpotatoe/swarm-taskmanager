@@ -1,0 +1,30 @@
+﻿> docker node ls
+ID                            HOSTNAME         STATUS    AVAILABILITY   MANAGER STATUS   ENGINE VERSION
+dq0s937foa7h25uh65drvvbqr *   docker-desktop   Ready     Active         Leader           28.5.1
+
+> docker stack services projekt
+ID             NAME          MODE         REPLICAS   IMAGE                                   PORTS
+z34ykzqjzqs7   projekt_api   replicated   2/2        ggpotatoe/swarm-taskmanager-api:1.0.0   
+43jveo5nat5v   projekt_db    replicated   1/1        postgres:16.6-alpine                    
+uq3ucc10imtx   projekt_web   replicated   2/2        ggpotatoe/swarm-taskmanager-web:1.0.0   *:8080->8080/tcp
+
+> docker stack ps projekt
+NAME            IMAGE                                   NODE             CURRENT STATE
+projekt_api.1   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running about a minute ago
+projekt_api.2   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running about a minute ago
+projekt_db.1    postgres:16.6-alpine                    docker-desktop   Running about a minute ago
+projekt_web.1   ggpotatoe/swarm-taskmanager-web:1.0.0   docker-desktop   Running about a minute ago
+projekt_web.2   ggpotatoe/swarm-taskmanager-web:1.0.0   docker-desktop   Running about a minute ago
+
+> docker secret ls
+ID                          NAME          CREATED
+m45c1ty5sxck9zktxu8rl4jxe   db_password   37 minutes ago
+
+> docker network ls --filter name=projekt
+NETWORK ID     NAME               DRIVER    SCOPE
+0hkesri207rw   projekt_backend    overlay   swarm
+s6a5oof9r059   projekt_frontend   overlay   swarm
+
+> docker volume ls --filter name=projekt
+DRIVER    VOLUME NAME
+local     projekt_db-data

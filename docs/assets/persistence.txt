@@ -1,0 +1,22 @@
+=== 4. PERSISTENCE: recreate the database container ===
+
+> docker service update --force projekt_db --detach
+projekt_db
+db container before: 1d6bd65f554e  after: e5e889597d6f
+
+> docker volume ls --filter name=projekt_db-data
+DRIVER    VOLUME NAME
+local     projekt_db-data
+PASS - task #1 survived the db container recreation
+
+=== 4b. PERSISTENCE: whole stack removed and redeployed ===
+> docker stack rm projekt   (services + networks removed, volume kept)
+> docker stack deploy -c stack.yml projekt --with-registry-auth
+
+> docker volume inspect projekt_db-data --format '{{.Name}} {{.CreatedAt}}'
+projekt_db-data 2026-11-28T14:28:08Z
+
+> GET http://localhost:8080/api/tasks
+ id  title                     done   created_by    created_at
+  5  Teszt                     False  5a5af1eadab0  2026-11-28T14:57:11.566947Z
+  2  Bemutató előkészítése     True   ee0c15d091d4  2026-11-28T14:29:44.863699Z

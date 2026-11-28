@@ -1,0 +1,27 @@
+﻿=== 2. SCALING: projekt_api 2 -> 3 ===
+
+> docker service scale projekt_api=3 --detach
+projekt_api scaled to 3
+
+> docker service ps projekt_api --filter desired-state=running
+ID             NAME            IMAGE                                   NODE             DESIRED STATE   CURRENT STATE            ERROR     PORTS
+iriz58e7ftia   projekt_api.1   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 18 seconds ago             
+a1c3gajj6gvn   projekt_api.2   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 18 seconds ago             
+ifetoviar5j9   projekt_api.3   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 1 second ago
+PASS - 3/3 replicas running
+
+=== 3. SELF-HEALING: kill one api task container ===
+
+> docker rm -f 49c81e754d4d
+49c81e754d4d
+
+> docker service ps projekt_api
+ID             NAME                IMAGE                                   NODE             DESIRED STATE   CURRENT STATE            ERROR                         PORTS
+iriz58e7ftia   projekt_api.1       ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 31 seconds ago                                 
+a1c3gajj6gvn   projekt_api.2       ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 31 seconds ago                                 
+blqe647vts7a   projekt_api.3       ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Running         Running 2 seconds ago                                  
+ifetoviar5j9    \_ projekt_api.3   ggpotatoe/swarm-taskmanager-api:1.0.0   docker-desktop   Shutdown        Failed 12 seconds ago    "task: non-zero exit (137)"
+PASS - Swarm replaced the killed task (3/3 again)
+
+> docker service scale projekt_api=2 --detach
+projekt_api scaled to 2

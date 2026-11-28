@@ -1,0 +1,7 @@
+=== 1. FUNCTIONAL: create and read back a task ===
+created: {"id":1,"title":"teszt-feladat-1784616655","done":false,"created_by":"ee0c15d091d4","created_at":"2026-11-28T14:28:55.472118Z"}
+PASS - task #1 read back
+
+--- which api replica answered (10 requests) ---
+ee0c15d091d4: 5x
+17224c3723c8: 5x
