@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swarm Task Manager</title>
+  <style>
+    :root { --bg:#f5f7fa; --card:#fff; --text:#1d2733; --muted:#6b7785; --accent:#1f6f8b; --border:#dde3ea; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width: 680px; margin: 0 auto; padding: 32px 16px; }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: .9rem; }
+    form { display:flex; gap:8px; margin-bottom: 20px; }
+    input[type=text] { flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:1rem; }
+    button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; cursor:pointer; }
+    button.ghost { background:transparent; color:var(--muted); padding:4px 8px; }
+    ul { list-style:none; padding:0; margin:0; }
+    li { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+    li .title { flex:1; }
+    li.done .title { text-decoration: line-through; color: var(--muted); }
+    .meta { font-size:.75rem; color:var(--muted); }
+    .status { font-size:.8rem; color:var(--muted); margin-top:24px; border-top:1px solid var(--border); padding-top:12px; }
+    .err { color:#b42318; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Swarm Task Manager</h1>
+  <p class="sub">Docker Swarm demo &middot; web (nginx) &rarr; api (FastAPI) &rarr; db (PostgreSQL)</p>
+
+  <form id="form">
+    <input id="title" type="text" placeholder="Új feladat..." maxlength="200" required autocomplete="off">
+    <button type="submit">Hozzáadás</button>
+  </form>
+
+  <ul id="list"></ul>
+  <p id="empty" class="meta" hidden>Még nincs feladat.</p>
+
+  <div class="status" id="status">Betöltés...</div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) throw new Error(res.status + ' ' + (await res.text()));
+  return res.status === 204 ? null : res.json();
+}
+
+function render(tasks) {
+  const list = $('list');
+  list.innerHTML = '';
+  $('empty').hidden = tasks.length > 0;
+  for (const t of tasks) {
+    const li = document.createElement('li');
+    if (t.done) li.classList.add('done');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = t.done;
+    cb.onchange = () => api('/tasks/' + t.id, { method: 'PATCH', body: JSON.stringify({ done: cb.checked }) }).then(load).catch(showErr);
+
+    const body = document.createElement('div');
+    body.className = 'title';
+    const title = document.createElement('div');
+    title.textContent = t.title;                       // textContent -> no XSS
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = `#${t.id} · ${new Date(t.created_at).toLocaleString('hu-HU')} · api replika: ${t.created_by}`;
+    body.append(title, meta);
+
+    const del = document.createElement('button');
+    del.className = 'ghost';
+    del.textContent = '✕';
+    del.title = 'Törlés';
+    del.onclick = () => api('/tasks/' + t.id, { method: 'DELETE' }).then(load).catch(showErr);
+
+    li.append(cb, body, del);
+    list.append(li);
+  }
+}
+
+function showErr(e) { $('status').innerHTML = ''; const s = document.createElement('span'); s.className = 'err'; s.textContent = 'Hiba: ' + e.message; $('status').append(s); }
+
+async function load() {
+  try {
+    const [tasks, info] = await Promise.all([api('/tasks'), api('/info')]);
+    render(tasks);
+    $('status').textContent = `Kiszolgáló API replika: ${info.replica} · verzió ${info.version} · ${new Date().toLocaleTimeString('hu-HU')}`;
+  } catch (e) { showErr(e); }
+}
+
+$('form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const title = $('title').value.trim();
+  if (!title) return;
+  try {
+    await api('/tasks', { method: 'POST', body: JSON.stringify({ title }) });
+    $('title').value = '';
+    load();
+  } catch (e) { showErr(e); }
+};
+
+load();
+</script>
+</body>
+</html>

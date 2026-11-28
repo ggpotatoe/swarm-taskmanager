@@ -1,0 +1,11 @@
+# never commit secrets
+secrets/*
+!secrets/.gitkeep
+.env
+*.pem
+*.key
+
+__pycache__/
+*.pyc
+.venv/
+evidence/
